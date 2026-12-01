@@ -6,7 +6,8 @@ metadata:
   name: office
   namespace: gopher-office
 spec:
-  replicas: 1
+  # FleetAutoscaler の minReplicas (2) に合わせた初期値（以降の増減は FleetAutoscaler が管理）
+  replicas: 2
   template:
     metadata:
       labels:

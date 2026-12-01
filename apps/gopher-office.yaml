@@ -12,11 +12,18 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: gopher-office
+  # FleetAutoscaler が Fleet.spec.replicas を動的に書き換えるため、ArgoCD の selfHeal と競合しないよう無視する
+  ignoreDifferences:
+  - group: agones.dev
+    kind: Fleet
+    jsonPointers:
+    - /spec/replicas
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
     syncOptions:
     - CreateNamespace=true
+    - RespectIgnoreDifferences=true
     # Fleet / FleetAutoscaler は Agones の CRD。Agones が先に入っていなくても、後から再試行して揃うようにする
     - SkipDryRunOnMissingResource=true
