@@ -13,11 +13,9 @@ spec:
   template:
     spec:
       restartPolicy: Never
-      imagePullSecrets:
-      - name: gar-secret
       containers:
       - name: migration
-        image: asia-northeast1-docker.pkg.dev/mh-api-389212/mh-api/mh-api-admin-migration:0000000000000000000000000000000000000000
+        image: ghcr.io/o-ga09/mh-api-admin-migration:0000000000000000000000000000000000000000
         command: ["./migrate", "-command", "up"]
         env:
         - name: DATABASE_URL
