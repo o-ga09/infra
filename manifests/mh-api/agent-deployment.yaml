@@ -18,7 +18,7 @@ spec:
       - name: gar-secret
       containers:
       - name: mh-agent
-        image: asia-northeast1-docker.pkg.dev/mh-api-389212/mh-api/mh-agent:18c40b5b64c9fb1f7ce827c07092eeb5d20b7299
+        image: asia-northeast1-docker.pkg.dev/mh-api-389212/mh-api/mh-agent:cb80906ebb8a7837bcc0bbb0236c28c8d4ed5f68
         ports:
         - containerPort: 8080
         - containerPort: 9090
