@@ -1,0 +1,121 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mh-api-admin
+  namespace: mh-api-admin
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: mh-api-admin
+  template:
+    metadata:
+      labels:
+        app: mh-api-admin
+    spec:
+      containers:
+      # container 名は CI（mh-api-admin リポジトリの .github/workflows/image.yml）が image を書き換えるキー。変更しない
+      - name: mh-api-admin
+        # ghcr.io の Public パッケージのため imagePullSecrets は不要
+        image: ghcr.io/o-ga09/mh-api-admin:latest # CI が sha タグに更新する（初回のみ手動で sha に固定する）
+        ports:
+        - containerPort: 3000
+          name: http
+        env:
+        - name: PORT
+          value: "3000"
+        # Next.js が Go の管理 API（/api/admin/**）を同じプロセス内で配信する。プロキシは自分自身へ中継する
+        - name: ADMIN_API_BASE_URL
+          value: "http://127.0.0.1:3000"
+        # Auth.js はリバースプロキシ（Cloudflare Tunnel / nginx ingress）の背後でホスト名を信頼する
+        - name: AUTH_TRUST_HOST
+          value: "true"
+        - name: AUTH_URL
+          value: "https://admin.mh-api.com"
+        - name: DB_HOST
+          value: "mysql.mysql.svc.cluster.local"
+        - name: DB_PORT
+          value: "3306"
+        - name: DB_NAME
+          value: "mh_api"
+        - name: ADMIN_DB_NAME
+          value: "mh_admin"
+        # 以下は SealedSecret（mh-api-admin-secret）から取る
+        - name: AUTH_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: mh-api-admin-secret
+              key: AUTH_SECRET
+        - name: AUTH_SHARED_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: mh-api-admin-secret
+              key: AUTH_SHARED_SECRET
+        - name: AUTH_GOOGLE_ID
+          valueFrom:
+            secretKeyRef:
+              name: mh-api-admin-secret
+              key: AUTH_GOOGLE_ID
+        - name: AUTH_GOOGLE_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: mh-api-admin-secret
+              key: AUTH_GOOGLE_SECRET
+        - name: ALLOWED_EMAILS
+          valueFrom:
+            secretKeyRef:
+              name: mh-api-admin-secret
+              key: ALLOWED_EMAILS
+        - name: DB_READ_USER
+          valueFrom:
+            secretKeyRef:
+              name: mh-api-admin-secret
+              key: DB_READ_USER
+        - name: DB_READ_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mh-api-admin-secret
+              key: DB_READ_PASSWORD
+        - name: DB_WRITE_USER
+          valueFrom:
+            secretKeyRef:
+              name: mh-api-admin-secret
+              key: DB_WRITE_USER
+        - name: DB_WRITE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mh-api-admin-secret
+              key: DB_WRITE_PASSWORD
+        - name: R2_ACCOUNT_ID
+          valueFrom:
+            secretKeyRef:
+              name: mh-api-admin-secret
+              key: R2_ACCOUNT_ID
+        - name: R2_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: mh-api-admin-secret
+              key: R2_ACCESS_KEY_ID
+        - name: R2_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: mh-api-admin-secret
+              key: R2_SECRET_ACCESS_KEY
+        readinessProbe:
+          tcpSocket:
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          tcpSocket:
+            port: 3000
+          initialDelaySeconds: 15
+          periodSeconds: 20
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"

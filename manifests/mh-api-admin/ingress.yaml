@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mh-api-admin
+  namespace: mh-api-admin
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: mh-api-admin.home.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: mh-api-admin
+            port:
+              number: 3000
+  - host: admin.mh-api.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: mh-api-admin
+            port:
+              number: 3000
