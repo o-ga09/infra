@@ -1,10 +1,12 @@
-# 同期の前に、管理画面専用スキーマのマイグレーションを 1 回だけ実行する（アプリ: github.com/o-ga09/mh-api-admin の cmd/migrate）
-# container 名 `migration` はアプリ CI が image を更新する目印（.claude/rules/ci-contracts.md）。
+# 管理画面専用スキーマのマイグレーション（アプリ: github.com/o-ga09/mh-api-admin の cmd/migrate）。
+# MH-API と同じ namespace・同じ Application（apps/mh-api.yaml）で、同期の前に 1 回だけ実行する。
+# DATABASE_URL は mh-api-secret の ADMIN_DATABASE_URL（管理画面専用スキーマ・DDL ユーザー）。MH-API 本体の DATABASE_URL とは別の値。
+# container 名 `admin-migration` はアプリ CI が image を更新する目印（mh-api の `migration` とは別）。
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: mh-api-admin-migration
-  namespace: mh-api-admin
+  namespace: mh-api
   annotations:
     argocd.argoproj.io/hook: PreSync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
@@ -14,15 +16,15 @@ spec:
     spec:
       restartPolicy: Never
       containers:
-      - name: migration
+      - name: admin-migration
         image: ghcr.io/o-ga09/mh-api-admin-migration:0000000000000000000000000000000000000000
         command: ["./migrate", "-command", "up"]
         env:
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:
-              name: mh-api-admin-secret
-              key: DATABASE_URL
+              name: mh-api-secret
+              key: ADMIN_DATABASE_URL
         resources:
           requests:
             memory: "64Mi"
