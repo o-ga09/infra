@@ -18,7 +18,7 @@ spec:
       - name: gar-secret
       containers:
       - name: mh-mcp
-        image: asia-northeast1-docker.pkg.dev/mh-api-389212/mh-api/mh-mcp:995ce1181d442aee41bbe6f0bdc404618a0af5d8
+        image: asia-northeast1-docker.pkg.dev/mh-api-389212/mh-api/mh-mcp:a81c5f0dff0d98c05d94afc9ef79d2c619448974
         ports:
         - containerPort: 8080
         env:
