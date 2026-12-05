@@ -104,6 +104,36 @@ spec:
                 secretKeyRef:
                   name: mh-api-admin-secret
                   key: R2_SECRET_ACCESS_KEY
+            # --- Vertex AI（抽出ジョブ。mh-api-admin リポジトリの ADR-0004）---
+            # VERTEX_PROJECT が無いと、抽出ジョブの作成は 503（未設定）になり、ワーカーは起動しない。
+            # キーが SealedSecret に無くても Pod は起動する（optional）。プロジェクト ID は秘密ではないが、値を知っているのはオーナーだけなので Secret から取る
+            - name: VERTEX_PROJECT
+              valueFrom:
+                secretKeyRef:
+                  name: mh-api-admin-secret
+                  key: VERTEX_PROJECT
+                  optional: true
+            # gemini-4-hydrogen は global / us / eu で提供される（公式ドキュメント）
+            - name: VERTEX_LOCATION
+              value: "global"
+            - name: VERTEX_MODEL
+              value: "gemini-4-hydrogen"
+            # 認証は Workload Identity Federation（external_account）。設定ファイルは SealedSecret のキー
+            # GOOGLE_EXTERNAL_ACCOUNT_CONFIG をマウントしたもの（下の volumes）。サービスアカウントキーは使わない
+            - name: GOOGLE_APPLICATION_CREDENTIALS
+              value: "/var/secrets/google/config.json"
+            # 抽出ジョブの使用量の上限とメモリ。素材は inline（base64）で渡すため、メモリはピークで素材の約 4 倍（見積もり）。
+            # 上限 100MiB × 同時実行 1 ≒ 400MiB + Next.js。下の memory limit（1Gi）と合わせて変える
+            - name: EXTRACT_MAX_INPUT_BYTES
+              value: "104857600"
+            - name: EXTRACT_CONCURRENCY
+              value: "1"
+            - name: EXTRACT_DAILY_LIMIT
+              value: "50"
+          volumeMounts:
+            - name: google-credentials
+              mountPath: /var/secrets/google
+              readOnly: true
           readinessProbe:
             tcpSocket:
               port: 3000
@@ -116,8 +146,28 @@ spec:
             periodSeconds: 20
           resources:
             requests:
-              memory: "256Mi"
+              memory: "384Mi"
               cpu: "100m"
             limits:
-              memory: "512Mi"
+              # 512Mi → 1Gi: 抽出ジョブが素材（最大 100MiB）をメモリに載せるため
+              memory: "1Gi"
               cpu: "500m"
+      volumes:
+        # Workload Identity Federation（キーレス）。長期のサービスアカウントキーは使わない
+        # - token: この Pod の ServiceAccount の OIDC トークン（kubelet が自動更新する短命トークン）
+        # - config.json: external_account 形式の認証設定（SealedSecret のキー GOOGLE_EXTERNAL_ACCOUNT_CONFIG）
+        - name: google-credentials
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  # GCP の Workload Identity Provider の allowed-audiences と一致させる
+                  audience: mh-api-admin-vertex
+                  expirationSeconds: 3600
+              - secret:
+                  name: mh-api-admin-secret
+                  # キーが無くても Pod は起動する（抽出は VERTEX_PROJECT が無ければ 503 のまま）
+                  optional: true
+                  items:
+                    - key: GOOGLE_EXTERNAL_ACCOUNT_CONFIG
+                      path: config.json
