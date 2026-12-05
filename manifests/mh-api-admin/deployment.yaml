@@ -14,6 +14,8 @@ spec:
       labels:
         app: mh-api-admin
     spec:
+      # mh-api namespace の Deployment / Pod を読み取るための ServiceAccount（rbac.yaml）
+      serviceAccountName: mh-api-admin
       containers:
         # container 名は CI（mh-api-admin リポジトリの .github/workflows/image.yml）が image を書き換えるキー。変更しない
         - name: mh-api-admin
