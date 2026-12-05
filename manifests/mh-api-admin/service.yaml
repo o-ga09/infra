@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mh-api-admin
+  namespace: mh-api-admin
+  labels:
+    app: mh-api-admin
+spec:
+  selector:
+    app: mh-api-admin
+  ports:
+  - port: 3000
+    targetPort: 3000
+    name: http
+  type: ClusterIP
