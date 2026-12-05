@@ -20,7 +20,7 @@ spec:
         # container 名は CI（mh-api-admin リポジトリの .github/workflows/image.yml）が image を書き換えるキー。変更しない
         - name: mh-api-admin
           # ghcr.io の Public パッケージのため imagePullSecrets は不要
-          image: ghcr.io/o-ga09/mh-api-admin:2f3bb3d429ade5559c0fa81a583b6447f0bafb54 # CI が sha タグに更新する（初回のみ手動で sha に固定する）
+          image: ghcr.io/o-ga09/mh-api-admin:118e285a87faeb7db99a28114047680d8ba418cf # CI が sha タグに更新する（初回のみ手動で sha に固定する）
           ports:
             - containerPort: 3000
               name: http
