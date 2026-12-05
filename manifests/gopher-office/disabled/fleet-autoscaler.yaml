@@ -1,0 +1,16 @@
+# 停止中: ArgoCD は manifests/gopher-office 直下しか見ないため、ここに置いた間は適用されない（リソース確保のため停止）。
+# 再開手順は PR 本文を参照: このファイルを fleet.yaml の末尾（--- 区切り）に戻し、各 Deployment の replicas を 1、Fleet の replicas を 2 に戻す。
+# 待機（Ready）を常に 1〜2 台保つ。上限は小さめにしてある（200 体の負荷試験のあとに見直す）
+apiVersion: autoscaling.agones.dev/v1
+kind: FleetAutoscaler
+metadata:
+  name: office
+  namespace: gopher-office
+spec:
+  fleetName: office
+  policy:
+    type: Buffer
+    buffer:
+      bufferSize: 1
+      minReplicas: 2
+      maxReplicas: 6
