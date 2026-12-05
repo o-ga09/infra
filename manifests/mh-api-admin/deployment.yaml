@@ -40,7 +40,7 @@ spec:
         - name: DB_NAME
           value: "mh-api-db"
         - name: ADMIN_DB_NAME
-          value: "mh_admin"
+          value: "mh-api-db"
         # 以下は SealedSecret（mh-api-admin-secret）から取る
         - name: AUTH_SECRET
           valueFrom:
