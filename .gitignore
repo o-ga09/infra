@@ -1,3 +1,4 @@
 **/secret.yaml
 **/env.txt
 .DS_Store
+.wrangler
