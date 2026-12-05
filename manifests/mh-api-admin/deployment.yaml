@@ -104,6 +104,35 @@ spec:
                 secretKeyRef:
                   name: mh-api-admin-secret
                   key: R2_SECRET_ACCESS_KEY
+            # --- Vertex AI（抽出ジョブ。mh-api-admin リポジトリの ADR-0004）---
+            # VERTEX_PROJECT が無いと、抽出ジョブの作成は 503（未設定）になり、ワーカーは起動しない。
+            # キーが SealedSecret に無くても Pod は起動する（optional）。プロジェクト ID は秘密ではないが、値を知っているのはオーナーだけなので Secret から取る
+            - name: VERTEX_PROJECT
+              valueFrom:
+                secretKeyRef:
+                  name: mh-api-admin-secret
+                  key: VERTEX_PROJECT
+                  optional: true
+            # gemini-4-hydrogen は global / us / eu で提供される（公式ドキュメント）
+            - name: VERTEX_LOCATION
+              value: "global"
+            - name: VERTEX_MODEL
+              value: "gemini-4-hydrogen"
+            # サービスアカウントキー（JSON）は SealedSecret のキー GOOGLE_SERVICE_ACCOUNT_KEY をファイルとしてマウントする（下の volumes）
+            - name: GOOGLE_APPLICATION_CREDENTIALS
+              value: "/var/secrets/google/key.json"
+            # 抽出ジョブの使用量の上限とメモリ。素材は inline（base64）で渡すため、メモリはピークで素材の約 4 倍（見積もり）。
+            # 上限 100MiB × 同時実行 1 ≒ 400MiB + Next.js。下の memory limit（1Gi）と合わせて変える
+            - name: EXTRACT_MAX_INPUT_BYTES
+              value: "104857600"
+            - name: EXTRACT_CONCURRENCY
+              value: "1"
+            - name: EXTRACT_DAILY_LIMIT
+              value: "50"
+          volumeMounts:
+            - name: google-credentials
+              mountPath: /var/secrets/google
+              readOnly: true
           readinessProbe:
             tcpSocket:
               port: 3000
@@ -116,8 +145,18 @@ spec:
             periodSeconds: 20
           resources:
             requests:
-              memory: "256Mi"
+              memory: "384Mi"
               cpu: "100m"
             limits:
-              memory: "512Mi"
+              # 512Mi → 1Gi: 抽出ジョブが素材（最大 100MiB）をメモリに載せるため
+              memory: "1Gi"
               cpu: "500m"
+      volumes:
+        - name: google-credentials
+          secret:
+            secretName: mh-api-admin-secret
+            # キーが無くても Pod は起動する（抽出は VERTEX_PROJECT が無ければ 503 のまま）
+            optional: true
+            items:
+              - key: GOOGLE_SERVICE_ACCOUNT_KEY
+                path: key.json
